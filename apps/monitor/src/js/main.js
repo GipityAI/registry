@@ -194,6 +194,8 @@ function updateErrorsBadge(n) {
 }
 
 async function renderActiveTab() {
+  // Signed out: nothing to load (every account call would fail).
+  if ($('dashboard').hidden) return;
   const render = TAB_RENDERERS[currentTab];
   if (!render) return;
   // Honour a `#audit/<type>` hash on every render (not just first load) so
@@ -295,14 +297,17 @@ async function populateProjectFilter() {
   }
 }
 
+// The header controls (range, project, theme, refresh, sign out) belong to the
+// dashboard, so they show only with it.
 function showAuthGate() {
   $('auth-gate').hidden = false;
   $('dashboard').hidden = true;
-  $('signout').hidden = true;
+  document.querySelector('.controls').hidden = true;
 }
 function showDashboard() {
   $('auth-gate').hidden = true;
   $('dashboard').hidden = false;
+  document.querySelector('.controls').hidden = false;
   $('signout').hidden = false;
 }
 
@@ -375,7 +380,6 @@ function showElsewhere(mode) {
   showAuthGate();
   $('signin').hidden = true;
   document.querySelector('.gate-card > .gate-lede').hidden = true;
-  document.querySelector('.controls').style.display = 'none';
   if (mode.kind === 'moved') {
     $('gate-moved-link').setAttribute('href', mode.url);
     $('gate-moved-url').textContent = mode.url;

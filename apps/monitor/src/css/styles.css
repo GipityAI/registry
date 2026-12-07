@@ -121,8 +121,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 
 /* Dashboard layout - header on top, then a two-column flex with the sidebar
    nav on the left, a draggable splitter, and the active tab panel filling the
-   rest. */
-#dashboard { display: flex; align-items: stretch; gap: 0; min-height: calc(100vh - 6rem); }
+   rest. `:not([hidden])` is critical: a bare `display: flex` beats the HTML
+   `hidden` attribute and renders the dashboard under the sign-in gate. */
+#dashboard:not([hidden]) { display: flex; align-items: stretch; gap: 0; min-height: calc(100vh - 6rem); }
 .main-content { flex: 1; min-width: 0; padding-left: 1.25rem; }
 
 /* Vertical splitter - copied from the terminal's pattern. 2px line in the
@@ -174,7 +175,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .monitor-header .brand-logo { display: block; width: 36px; height: 36px; flex-shrink: 0; }
 .monitor-header h1 { margin: 0; font-size: var(--text-xl); line-height: 1.1; }
 
-.controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.controls:not([hidden]) { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .controls label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); margin: 0; }
 .controls .control-label { color: var(--text-muted); }
 .controls select,
