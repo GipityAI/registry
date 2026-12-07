@@ -12,6 +12,7 @@
  */
 import { api } from './api.js';
 import { signIn, signOut, isSignedIn, hostingMode } from './auth.js';
+
 import { renderProjectsTab } from './tabs/projects.js';
 import { renderOverviewTab } from './tabs/overview.js';
 import { renderTrafficTab } from './tabs/traffic.js';
@@ -32,6 +33,9 @@ import { renderAccountTab } from './tabs/account.js';
 import { deployAnnotationPlugin, crosshairPlugin, applyChartTheme } from './chart-helpers.js';
 import { initThemePicker } from './theme.js';
 import { setRenderer, beginTabLoad, endTabLoad, showTabError, initCardTips, hashPath, setHashPath } from './ui.js';
+
+// Monitor's Sign out ends here too: the gipity.ai login page signs the account out.
+const SIGN_OUT_EVERYWHERE_URL = 'https://gipity.ai/login?signout=1';
 
 // Globally register the deploy-annotation overlay so each tab just needs to
 // set `chart.$annotations` from the timeseries response, and apply the Monitor
@@ -529,12 +533,14 @@ async function init() {
     }
   });
 
-  // Sign-out: end the session, then reload into the sign-in gate.
+  // Sign-out: end Monitor's session here, then the account's Gipity sign-in
+  // (gipity.ai/login?signout=1 ends it and shows the sign-in form), so one
+  // click signs you out and lets you pick another account.
   $('signout').addEventListener('click', async () => {
     $('signout').disabled = true;
     try {
       await signOut();
-      location.reload();
+      location.href = SIGN_OUT_EVERYWHERE_URL;
     } catch (err) {
       $('signout').disabled = false;
       alert(err.message);

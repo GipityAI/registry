@@ -96,7 +96,7 @@ export async function signIn() {
   return user;
 }
 
-/** End Monitor's session on this host. Your Gipity sign-in elsewhere is left alone. */
+/** End Monitor's session on this host. The caller then ends the account's Gipity sign-in (main.js). */
 export async function signOut() {
   await sdk().auth.signOut();
 }
