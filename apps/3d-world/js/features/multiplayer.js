@@ -20,7 +20,10 @@ export const DEFAULTS = {
   // provisioned room.
   room: null,
   maxClients: 10,
-  apiBase: '{{API_BASE}}',
+  // API base: leave '' to use the page's own (the Gipity SDK's
+  // Gipity.app.apiBase: same-origin /__gipity on the app's own address or a
+  // custom domain, else the API host) - set only to point at a different server.
+  apiBase: '',
   // Realtime endpoint: leave '' to use the one stamped on the page by the
   // deploying server (data-ws-url on the SDK tag) - set only to point at a
   // different realtime server.

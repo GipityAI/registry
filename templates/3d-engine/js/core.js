@@ -129,7 +129,9 @@ function connectPlatformEvents() {
   if (!meta || !meta.content) return; // no app GUID = not deployed, skip
 
   const appGuid = meta.content;
-  const apiBase = '{{API_BASE}}';
+  // The SDK's base: same-origin /__gipity on the app's own address or a custom
+  // domain (the API host refuses those origins), else the API host.
+  const apiBase = (window.Gipity?.app?.apiBase || '{{API_BASE}}').replace(/\/+$/, '');
 
   try {
     const es = new EventSource(`${apiBase}/api/${appGuid}/events`);
