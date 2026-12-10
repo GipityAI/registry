@@ -14,6 +14,9 @@
  * Disable + a single-player game = no Colyseus connection at all.
  */
 
+// How long a joiner waits for the host's world sync before playing anyway.
+const SYNC_TIMEOUT_MS = 8000;
+
 export const DEFAULTS = {
   // null: the app's default room, the first room gipity.yaml's realtime
   // phase declares (deploy stamps it on the page). Set a name to join another
@@ -57,6 +60,7 @@ export function create(config, deps) {
   // from the network, so physics must not fight it.
   const avatars = new Map(); // sessionId -> THREE.Group
   let leaveUnsub = null;
+  let syncTimer = null;
   let syncOverlay = null;
 
   // Full-screen cover shown until the player is unfrozen - so a joiner never
@@ -116,7 +120,16 @@ export function create(config, deps) {
       if (room && config.sync?.worldState) {
         player.freezePlayer();
         const world = network.enableWorldSync();
-        world.onSynced(() => player.unfreezePlayer());
+        let synced = false;
+        world.onSynced(() => { synced = true; clearTimeout(syncTimer); player.unfreezePlayer(); });
+        // Safety net: if the host's world sync never lands (host gone, room
+        // stalled), don't leave the player frozen behind the cover forever.
+        // Play on the local world and say why in the console.
+        syncTimer = setTimeout(() => {
+          if (synced || !player.isFrozen?.()) return;
+          console.warn(`[multiplayer] world sync did not arrive within ${SYNC_TIMEOUT_MS / 1000}s; playing on the local world`);
+          player.unfreezePlayer();
+        }, SYNC_TIMEOUT_MS);
       }
 
       // Tiny "realtime: connected" badge if the UI module supports HUD slots.
@@ -169,6 +182,7 @@ export function create(config, deps) {
 
     destroy() {
       hideSyncOverlay();
+      clearTimeout(syncTimer);
       if (leaveUnsub) leaveUnsub();
       for (const mesh of avatars.values()) scene.remove(mesh);
       avatars.clear();

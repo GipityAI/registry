@@ -45,6 +45,7 @@ let SCROLL_SPEED = 3;
 let SHOW_CROSSHAIR = true;
 let INVERT_Y = false;  // invert vertical mouse-look (pitch). Persisted per-browser; toggle with I or setInvertY().
 let PLAYER_HALF_HEIGHT = 2.5;  // half of 5u tall model
+const BODY_RADIUS = 0.6;       // body capsule radius (torso/legs width)
 let PLAYER_HALF_WIDTH = 1.0;   // half of 2u body width
 let PLAYER_FOOT_OFFSET = 2.4;  // distance from mesh origin (y=0) to shoe bottom (y=-2.4)
 let ACCEL_TIME = 0.2; // seconds to reach full speed
@@ -380,8 +381,11 @@ function initPlayer(config = {}) {
       .lockRotations();          // stay upright, never topple
     playerBody = physics.world.createRigidBody(bodyDesc);
 
-    // Body collider: feet-to-head, tight to torso/legs width
-    const bodyCollider = physics.rapier.ColliderDesc.cuboid(0.9, PLAYER_HALF_HEIGHT, 0.5)
+    // Body collider: a capsule, feet-to-head. Not a box: a flat-bottomed box
+    // catches on the seams between adjacent floor/terrain parts (and on any
+    // tiny ledge) and the player gets "stuck walking". The rounded bottom
+    // rides over seams and small steps. Bottom sits where the old box's did.
+    const bodyCollider = physics.rapier.ColliderDesc.capsule(PLAYER_HALF_HEIGHT - BODY_RADIUS, BODY_RADIUS)
       .setTranslation(0, 0.1, 0)
       .setFriction(0.0)
       .setDensity(0.1);
@@ -397,7 +401,7 @@ function initPlayer(config = {}) {
     // Debug wireframes
     const wireMat = new THREE.LineBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.6 });
     debugBodyWire = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.8, PLAYER_HALF_HEIGHT * 2, 1.0)),
+      new THREE.EdgesGeometry(new THREE.CapsuleGeometry(BODY_RADIUS, (PLAYER_HALF_HEIGHT - BODY_RADIUS) * 2, 4, 12)),
       wireMat,
     );
     debugBodyWire.position.y = 0.1;

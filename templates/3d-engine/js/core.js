@@ -5,7 +5,7 @@
  * Game code imports from this file:
  *   import { world, assets, physics, player, network, ui, THREE } from './core.js';
  */
-const TEMPLATE_VERSION = 119;
+const TEMPLATE_VERSION = 120;
 
 // Re-export all modules
 import { scene, camera, renderer, clock, THREE, lighting } from './world.js';
@@ -142,6 +142,8 @@ function connectPlatformEvents() {
       toast.textContent = 'Updating\u2026';
       toast.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.85);color:#fea60b;padding:16px 32px;border-radius:8px;font:16px monospace;z-index:99999;pointer-events:none;';
       document.body.appendChild(toast);
+      // Tells an in-flight `gipity page eval` why its page went away.
+      window.__gipityReloadCause = 'deploy';
       setTimeout(() => location.reload(), 800);
     });
 
@@ -198,8 +200,48 @@ function advance(seconds, { dt = 1 / 60 } = {}) {
   return steps;
 }
 
+// Frame error guard. An exception inside a frame (game code, a feature, a
+// physics callback) would otherwise repeat every frame: an endless console
+// flood over a frozen or black canvas while the page still "loaded fine".
+// Each distinct error is logged and reported once; a one-off error costs one
+// frame and the game carries on. If frames keep failing, the loop halts and
+// says so on screen instead of flooding.
+const MAX_FAILING_FRAMES = 30;   // consecutive failing frames before halting
+let failingFrames = 0;
+let loopHalted = false;
+const reportedFrameErrors = new Set();
+
+function reportFrameError(err) {
+  const key = `${err?.message}\n${String(err?.stack || '').split('\n')[1] || ''}`;
+  if (reportedFrameErrors.has(key)) return;
+  reportedFrameErrors.add(key);
+  console.error('[Core] Frame error:', err);
+  window.Gipity?.captureError?.(err);
+}
+
+function haltLoop(err) {
+  loopHalted = true;
+  console.error(`[Core] Game loop halted after ${MAX_FAILING_FRAMES} failing frames:`, err?.message || err);
+  const box = document.createElement('div');
+  box.id = 'gip-loop-halted';
+  box.textContent = `The game stopped because of an error: ${err?.message || err}`;
+  box.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-width:80vw;background:rgba(0,0,0,0.9);color:#fea60b;padding:16px 24px;border-radius:8px;font:15px monospace;z-index:99999;';
+  document.body.appendChild(box);
+}
+
 function loop() {
+  if (loopHalted) return;
   requestAnimationFrame(loop);
+  try {
+    frame();
+    failingFrames = 0;
+  } catch (err) {
+    reportFrameError(err);
+    if (++failingFrames >= MAX_FAILING_FRAMES) haltLoop(err);
+  }
+}
+
+function frame() {
   clock.update();
   const dt = Math.min(clock.getDelta(), 0.05); // Cap delta to avoid spiraling
 
