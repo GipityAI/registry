@@ -263,5 +263,21 @@ await test('deleting a player erases their entries and ghosts, and their token s
   assert.ok(!week.entries.some(e => e.userGuid === gone.guid));
 });
 
+await test('an email-code player is ranked without their address: playerRef is null', async () => {
+  // Dev sign-in code for ec-*@914-6.com test addresses (never mailed).
+  const email = `ec-lbemail+${randomBytes(4).toString('hex')}@914-6.com`;
+  assert.equal((await api('POST', '/auth/email/start', { email })).status, 200);
+  const r = await api('POST', '/auth/email/verify', { email, code: '914914' });
+  assert.equal(r.status, 200, JSON.stringify(r.error));
+  const ruleset = `${RULESET}-email`;
+  const run = await fn('leaderboard-submit', { board: 'e2e:points', ruleset, score: 777 }, r.data.accessToken);
+  assert.equal(run.accepted, true);
+  const board = await fn('leaderboard-read', { action: 'top', board: 'e2e:points', ruleset });
+  assert.equal(board.entries[0].userGuid, r.data.user.guid);
+  assert.equal(board.entries[0].playerRef, null);
+  assert.ok(!JSON.stringify(board).includes(email));
+  assert.equal((await api('DELETE', '/auth/player', undefined, r.data.accessToken)).status, 200);
+});
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

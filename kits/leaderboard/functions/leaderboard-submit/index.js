@@ -41,7 +41,9 @@ export default async function leaderboardSubmit(ctx, { db, guid }) {
     return reject(err.message, b.score, err.code ?? null);
   }
 
-  const playerRef = identity ? `${identity.provider}:${identity.id}`.slice(0, 80) : null;
+  // The provider id lets friends views match players (Steam ids). An email
+  // sign-in's id is the address itself, and entries are public: never store it.
+  const playerRef = identity && identity.provider !== 'email' ? `${identity.provider}:${identity.id}`.slice(0, 80) : null;
   const periods = submissionPeriods(board, new Date(), await currentSeason(db));
   const keys = periods.map(p => p.key);
   if (keys.length === 0) return reject('No season is running, and this board only ranks by season.', run.score);

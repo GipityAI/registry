@@ -65,7 +65,7 @@ const { ghost: b64 } = await ghost(entries[0].entryId);       // a stored replay
 
 - **Periods:** pass a kind for the current window (`all`, `day`, `week`, `month`, `season`) or a key for a past one (`2026-09-28`, `2026-W39`, `2026-09`, `season:Season 1`). The default is all-time when the board keeps it, else its first period. A period the board doesn't keep returns `{ error }`.
 - **Submit results:** `improved` has one flag per period the board keeps. `rank` and `personalBest` are for the board's main period (all-time, or its first period).
-- **Entries:** `{ rank, entryId, userGuid, playerRef, displayName, score, tiebreak, splits, meta, gameVersion, hasGhost, updatedAt }`. `playerRef` is `steam:<SteamID64>` for Steam players, which is what the friends view matches.
+- **Entries:** `{ rank, entryId, userGuid, playerRef, displayName, score, tiebreak, splits, meta, gameVersion, hasGhost, updatedAt }`. `playerRef` is `steam:<SteamID64>` for Steam players, which is what the friends view matches; it is null for email-code players, since entries are public and their id is their address.
 - **Replays ("ghosts")** are opaque bytes (base64 over the wire) kept with each personal best: a racing line, an input log, a puzzle solution.
 
 ## Racing example
