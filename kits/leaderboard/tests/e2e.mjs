@@ -236,6 +236,17 @@ await test('nobody but the platform can run the purge hook', async () => {
   assert.ok((await top('e2e:time')).entries.some(e => e.userGuid === ada.guid));
 });
 
+await test('a player\'s export holds their leaderboard runs; nobody can call the export hook directly', async () => {
+  const exp = await api('GET', '/auth/player/export', undefined, ada.token);
+  assert.equal(exp.status, 200, JSON.stringify(exp.error));
+  const mine = exp.data.appData.find(d => d.function === 'leaderboard-player-exported' && d.environment === 'prod');
+  assert.ok(mine, JSON.stringify(exp.data.appData));
+  assert.ok(mine.data.entries.some(e => e.board === 'e2e:time' && e.ruleset === RULESET));
+  assert.ok(mine.data.submissions.some(s => s.board === 'e2e:time' && s.ruleset === RULESET));
+  assert.equal(mine.data.ban, null);
+  assert.equal((await api('POST', '/fn/leaderboard-player-exported', {}, bo.token)).status, 403);
+});
+
 await test('deleting a player erases their entries and ghosts, and their token stops working', async () => {
   const gone = await guest('Temp');
   const run = await time(gone, 26000, { ghost: Buffer.from('temp-ghost').toString('base64') });

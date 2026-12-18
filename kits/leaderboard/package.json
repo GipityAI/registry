@@ -43,6 +43,12 @@
             "hooks": ["user_deleted"],
             "tables": ["lb_entries", "lb_ghosts", "lb_bans", "lb_submissions"],
             "limits": { "max_rows_affected": 100000 }
+          },
+          {
+            "name": "leaderboard-player-exported",
+            "auth": "member",
+            "hooks": ["user_exported"],
+            "tables": ["lb_entries", "lb_bans", "lb_submissions"]
           }
         ]
       }

@@ -100,13 +100,15 @@ Banning removes the player's entries and hides them from every view. `purge` era
 
 `leaderboard-player-deleted` is declared with `hooks: [user_deleted]`, so when a player signed in to your app (Steam or guest) deletes their account, the platform runs it before removing them and it purges their leaderboard data, display name included. If it fails, the player is not deleted and the delete call returns an error the game can retry, and you see why in the function's logs (`gipity logs fn leaderboard-player-deleted`). It is `auth: member` and refuses any call the platform didn't make, so no one can use it to erase someone else. Players signed in with a Gipity account are not app players; erase them by hand with `purge`.
 
+`leaderboard-player-exported` is declared with `hooks: [user_exported]`, so when a player asks for a copy of their data (`GET /api/<appGuid>/auth/player/export`), their personal bests, their newest 1,000 submissions (accepted or not, with the reason) and any ban go into it. Replays are listed by ghost id, not inlined; fetch one with `leaderboard-read { action: 'ghost' }`.
+
 ## What the checks can and can't do
 
 The server can't watch the game, so these are plausibility checks: bounds, official rulesets, consistent splits, and rate limits. A careful cheater can still fake a plausible run. Review rejected submissions and ban. Replay bytes are stored as-is and are not inspected.
 
 ## What it ships
 
-- **Functions:** `leaderboard-submit` (user), `leaderboard-read` (public), `leaderboard-admin` (member), `leaderboard-player-deleted` (member, `hooks: [user_deleted]`).
+- **Functions:** `leaderboard-submit` (user), `leaderboard-read` (public), `leaderboard-admin` (member), `leaderboard-player-deleted` (member, `hooks: [user_deleted]`), `leaderboard-player-exported` (member, `hooks: [user_exported]`).
 - **Tables:** `lb_boards`, `lb_entries`, `lb_ghosts`, `lb_bans`, `lb_submissions`, `lb_seasons`.
 - **Frontend** (`@gipity/leaderboard`): `submitScore`, `top`, `aroundMe`, `myEntry`, `friends`, `ghost`, `boards`, `seasons`.
 
