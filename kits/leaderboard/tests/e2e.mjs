@@ -239,7 +239,10 @@ await test('nobody but the platform can run the purge hook', async () => {
 await test('a player\'s export holds their leaderboard runs; nobody can call the export hook directly', async () => {
   const exp = await api('GET', '/auth/player/export', undefined, ada.token);
   assert.equal(exp.status, 200, JSON.stringify(exp.error));
-  const mine = exp.data.appData.find(d => d.function === 'leaderboard-player-exported' && d.environment === 'prod');
+  // APP_GUID may be a dev environment: the export runs the hook in the app and
+  // every environment, so pick the copy that holds this run's entries.
+  const mine = exp.data.appData.find(d => d.function === 'leaderboard-player-exported'
+    && d.data?.entries?.some(e => e.ruleset === RULESET));
   assert.ok(mine, JSON.stringify(exp.data.appData));
   assert.ok(mine.data.entries.some(e => e.board === 'e2e:time' && e.ruleset === RULESET));
   assert.ok(mine.data.submissions.some(s => s.board === 'e2e:time' && s.ruleset === RULESET));
